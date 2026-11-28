@@ -55,7 +55,7 @@ footer{text-align:center;color:#8193ad;font-size:11px;padding:20px}
 <div class="small">اتصال آمن: wss://ws.twelvedata.com/v1/quotes/price — الخطة المجانية تسمح بالتجربة على 8 رموز مسموحة فقط؛ هذه النسخة تطلب 10 رموز، وقد تحتاج خطة Pro لاشتراكها كلها. توفر كل رمز يتأكد من رد المزود.</div>
 <div id="marketStatus" class="small" style="margin:10px 0;line-height:2">حالة الأسواق: لم يبدأ الفحص</div>
 <div class="actions">
-<button class="secondary" id="connect">اتصال بمصدر OTC</button>
+<button class="secondary" id="connect">اتصال بمصدر Twelve Data</button>
 <button class="secondary" id="disconnect">قطع الاتصال</button>
 </div>
 <div class="small" id="feedStatus">غير متصل — أدخل عنوان WebSocket من مزود بيانات OTC مرخّص</div>
@@ -155,7 +155,7 @@ function renderMarkets(){
 function fmt(v){const a=selectedAsset();return Number(v).toFixed(["EURUSD","GBPUSD","USDCHF","AUDUSD"].includes(a)?5:a==="USDJPY"?3:["Gold","Silver","Brent"].includes(a)?3:2)}
 function resetDisplay(){current=0;prices=[];$("price").textContent="—";$("updated").textContent="بانتظار بيانات الأصل المختار";$("ema5").textContent="—";$("ema13").textContent="—";$("rsi").textContent="—";$("momentum").textContent="—";$("trend").textContent="—";$("signal").textContent="WAIT — انتظار";$("signal").className="signal wait";$("strength").textContent="—";$("reason").textContent="بانتظار سعر حديث مطابق وحديث";$("runStatus").textContent="بانتظار بيانات المصدر"}
 function loadAssetBuffer(){const a=selectedAsset(),path=priceSnapshots[a]||[];prices=path.map(x=>x.price);current=path.length?path[path.length-1].price:0;lastFeedAt=lastFeedAtByAsset[a]||0}
-function parseTime(v){if(v===undefined||v===null||v==="")return Date.now();if(typeof v==="number"){if(!Number.isFinite(v))return NaN;return v<1e11?v*1000:v}const n=Number(v);if(Number.isFinite(n)&&String(v).trim()!=="")return n<1e11?n*1000:n;return Date.parse(v)}
+function parseTime(v){if(v===undefined||v===null||v==="")return NaN;if(typeof v==="number"){if(!Number.isFinite(v))return NaN;return v<1e11?v*1000:v}const n=Number(v);if(Number.isFinite(n)&&String(v).trim()!=="")return n<1e11?n*1000:n;return Date.parse(v)}
 function unpack(raw){let root;try{root=JSON.parse(raw)}catch{return []}const out=[],queue=Array.isArray(root)?root:[root];let seen=0;while(queue.length&&seen++<100){const q=queue.shift();if(!q||typeof q!=="object")continue;if(Array.isArray(q)){queue.push(...q);continue}if(q.data&&typeof q.data==="object")queue.push(q.data);if(q.payload&&typeof q.payload==="object")queue.push(q.payload);if(q.tick&&typeof q.tick==="object")queue.push(q.tick);if(q.quote&&typeof q.quote==="object")queue.push(q.quote);const symbol=q.symbol??q.s??q.ticker??q.instrument??q.asset;if(symbol===undefined)continue;let p=Number(q.price??q.mid??q.last);if(!Number.isFinite(p)||p<=0){const bid=Number(q.bid),ask=Number(q.ask);if(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0)p=(bid+ask)/2}if(!Number.isFinite(p)||p<=0)continue;const t=parseTime(q.timestamp??q.time??q.ts??q.time_ms??q.datetime);out.push({symbol:norm(symbol),price:p,time:t,stale:q.stale===true,marketState:String(q.marketState??q.market_state??"").toLowerCase()})}return out}
 function acceptQuote(q){
  const instrument=instrumentByAlias[q.symbol];if(!instrument)return;
